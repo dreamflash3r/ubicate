@@ -1,0 +1,146 @@
+/* =============================================== */
+/*              UBICATE UC - MAIN STYLES           */
+/* =============================================== */
+
+/* Import core framework and dependencies */
+@import 'tailwindcss';
+
+/* Import modular CSS files for better maintainability */
+@import './styles/variables.css';
+@import './styles/base.css';
+
+/* =============================================== */
+/*           APPLICATION-SPECIFIC STYLES           */
+/* =============================================== */
+
+/* CSS Custom Properties for dynamic UI elements */
+:root {
+  --mobile-sidebar-height: 4.5rem; /* Default height for mobile sidebar */
+  --mobile-sidebar-expanded: 0; /* 0 = collapsed/small, 1 = expanded */
+}
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* =============================================== */
+/*            ANIMACIONES DE ENTRADA/SALIDA        */
+/* =============================================== */
+
+@keyframes ubicate-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ubicate-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ubicate-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ubicate-scale-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.98) translateY(4px);
+  }
+}
+
+@keyframes ubicate-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.anim-fade-in {
+  animation: ubicate-fade-in 200ms ease-out both;
+}
+
+.anim-fade-out {
+  animation: ubicate-fade-out 180ms ease-in both;
+}
+
+.anim-scale-in {
+  animation: ubicate-scale-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.anim-scale-out {
+  animation: ubicate-scale-out 180ms ease-in both;
+}
+
+.anim-slide-up {
+  animation: ubicate-slide-up 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-fade-in,
+  .anim-fade-out,
+  .anim-scale-in,
+  .anim-scale-out,
+  .anim-slide-up {
+    animation: none;
+  }
+}
+
+/* Hide MapLibre attribution controls - credits shown in dedicated page */
+.maplibregl-ctrl-bottom-right {
+  display: none !important;
+}
+
+/* =============================================== */
+/*            THEME-SPECIFIC ENHANCEMENTS          */
+/* =============================================== */
+
+/* Pink Coquette theme specific effects */
+[data-theme="pink-coquette"] .theme-transition {
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+[data-theme="pink-coquette"] button:hover {
+  transform: translateY(-1px);
+  transition: transform 0.2s ease;
+}
+
+/* Light Formal theme specific styling */
+[data-theme="light-formal"] .shadow-lg {
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.05);
+}
+
+[data-theme="light-formal"] .bg-background\/95 {
+  background-color: rgb(249 248 243 / 0.98);
+}
