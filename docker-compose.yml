@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ubicate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ubicate
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ubicate"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:?define NEXT_PUBLIC_BASE_URL en .env}
+        NEXT_PUBLIC_IS_SELF_HOST: "TRUE"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://ubicate:${POSTGRES_PASSWORD}@db:5432/ubicate?schema=public
+      API_UBICATE_SECRET: ${API_UBICATE_SECRET:?define API_UBICATE_SECRET en .env}
+      NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL}
+      INDEX_PAGE: "FALSE"
+    ports:
+      - "3000:3000"
+
+  # HTTPS automático (el service worker/offline de la app exige HTTPS). Solo con: docker compose --profile https up -d
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from ${DOMAIN:?define DOMAIN en .env} --to app:3000
+    volumes:
+      - caddydata:/data
+
+volumes:
+  dbdata:
+  caddydata:

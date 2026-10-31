@@ -1,0 +1,31 @@
+# Blueprint de Render: web (Docker) + Postgres, ambos en plan gratis.
+services:
+  - type: web
+    name: ubicate
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ubicate-db
+          property: connectionString
+      - key: API_UBICATE_SECRET
+        generateValue: true
+      # La URL pública final, p. ej. https://ubicate.onrender.com (se incrusta al compilar).
+      - key: NEXT_PUBLIC_BASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_IS_SELF_HOST
+        value: "TRUE"
+      - key: MAP_TILES_DIR
+        value: self-host-map
+      - key: RUNTIME
+        value: nodejs
+      - key: INDEX_PAGE
+        value: "FALSE"
+
+databases:
+  - name: ubicate-db
+    plan: free
+    databaseName: ubicate
+    user: ubicate

@@ -2,6 +2,9 @@ import { MetadataRoute } from "next";
 
 import { getAllPlaces } from "@/lib/db/places";
 
+// Lee la BD en cada request: sin esto Next intenta prerenderizarlo en `next build` (donde no hay BD).
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
