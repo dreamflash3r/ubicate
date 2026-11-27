@@ -54,7 +54,7 @@ export default function SuggestionStatusLookup() {
     setLoading(true);
     try {
       const res = await fetch(`/api/suggestions?code=${code}`, { cache: "no-store" });
-      const body = await res.json().catch(() => ({}));
+      const body = (await res.json().catch(() => ({}))) as Partial<SuggestionResult> & { message?: string };
       if (!res.ok) {
         setError(body?.message ?? "No se pudo consultar. Intenta de nuevo.");
       } else {
