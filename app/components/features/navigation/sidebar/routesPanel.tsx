@@ -1,8 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 import Swal from "sweetalert2";
@@ -10,6 +8,7 @@ import Swal from "sweetalert2";
 import * as Icons from "@/app/components/ui/icons/icons";
 import MaterialSymbol from "@/app/components/ui/icons/MaterialSymbol";
 import { useSidebar } from "@/app/context/sidebarCtx";
+import { useCurrentCampus } from "@/app/hooks/useCurrentCampus";
 import { useDebugMode } from "@/app/hooks/useDebugMode";
 import { deleteRouteRequest, refreshRoutes, setRouteEnabledRequest } from "@/app/hooks/useRoutes";
 import { emitFlyToEvent } from "@/lib/events/customEvents";
@@ -22,35 +21,17 @@ interface RoutesPanelProps {
   onClose: () => void;
 }
 
-// El campus circula en dos formatos: sigla ("SJ", lo que guardan las rutas) y nombre largo
-// ("SanJoaquin", lo que pone ?campus=). `siglas` traduce el largo a sigla.
-function toCampusSigla(value: string | null): string | null {
-  if (!value) return null;
-  if (value.length === 2) return value.toUpperCase();
-  return siglas.get(value) ?? null;
-}
-
 export default function RoutesPanel({ onClose }: RoutesPanelProps) {
   const isDebugMode = useDebugMode();
   const { routes, isDataLoaded, selectedRoute, setSelectedRoute, activeFilters, setActiveFilters, openRoutesPanel } =
     useSidebar();
   const queryClient = useQueryClient();
-  const params = useSearchParams();
   const [isCreating, setIsCreating] = useState(false);
   const [editingRoute, setEditingRoute] = useState<RouteFeature | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const selectedId = selectedRoute?.properties.identifier ?? null;
 
-  const currentCampus = useMemo(() => {
-    const fromParam = toCampusSigla(params.get("campus"));
-    if (fromParam) return fromParam;
-    if (typeof window === "undefined") return null;
-    try {
-      return toCampusSigla(localStorage.getItem("defaultCampus"));
-    } catch {
-      return null;
-    }
-  }, [params]);
+  const currentCampus = useCurrentCampus();
 
   // Sin campus reconocible se muestran todas: mejor de más que una lista vacía sin explicación.
   // La seleccionada va siempre, aunque sea de otro campus: si no, se dibuja en el mapa pero su detalle
@@ -176,7 +157,9 @@ export default function RoutesPanel({ onClose }: RoutesPanelProps) {
         <div className="flex items-center gap-2">
           <div>
             <h3 className="font-bold text-lg text-foreground">Rutas</h3>
-            <p className="text-xs text-muted-foreground">Recorre la UC con nuestras rutas</p>
+            <p className="text-xs text-muted-foreground">
+              Recorridos sugeridos por Ubícate. ¿Quieres armar el tuyo? Usa «Cómo llegar».
+            </p>
           </div>
         </div>
         <button
@@ -291,12 +274,16 @@ export default function RoutesPanel({ onClose }: RoutesPanelProps) {
             <MaterialSymbol name="route" className="text-[28px] text-background" />
           </span>
           <p className="font-semibold text-foreground">
-            {!isDataLoaded ? "Cargando rutas…" : routes.length > 0 ? "Sin rutas en este campus" : "Próximamente"}
+            {!isDataLoaded
+              ? "Cargando rutas…"
+              : routes.length > 0
+                ? "Sin rutas en este campus"
+                : "Aún no hay rutas publicadas"}
           </p>
           <p className="text-sm text-muted-foreground max-w-xs">
             {routes.length > 0
               ? "Todavía no hay rutas para el campus que estás viendo. Cambia de campus para ver las demás."
-              : "Estamos trabajando en las rutas dentro del campus. Pronto vas a poder ver nuestras propuestas para recorrer el campus."}
+              : "Cuando se publiquen, aquí vas a poder ver los recorridos propuestos para conocer el campus."}
           </p>
         </section>
       )}

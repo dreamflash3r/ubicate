@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.template
+public/sw.js
+public/sw.js.map
+public/swe-worker-*.js
+tsconfig.tsbuildinfo
+loadtest
+tests
+*.md
+!README.md

@@ -8,6 +8,8 @@ import { Feature, LineFeature } from "@/lib/types";
 export interface RouteEndpoints {
   origin: Feature;
   destination: Feature;
+  /** Paradas intermedias, en orden de visita. */
+  stops?: Feature[];
 }
 
 interface DirectionsContextType {

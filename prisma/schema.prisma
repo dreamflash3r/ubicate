@@ -182,3 +182,26 @@ enum GeoGeometryType {
 enum ProposalType {
   edit
 }
+
+enum SuggestionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// Registro público de cada propuesta (lugar nuevo o edición). Se guarda aparte de `place` porque
+// rechazar una propuesta borra su fila de `place`: sin esta tabla no se podría distinguir
+// "rechazada" de "nunca existió". `placeId` NO es clave foránea a propósito, para sobrevivir al borrado.
+model Suggestion {
+  code       String           @id @db.VarChar(12)
+  placeId    String           @db.VarChar(150)
+  placeName  String           @db.VarChar(500)
+  kind       String           @db.VarChar(10)
+  status     SuggestionStatus @default(PENDING)
+  note       String?          @db.VarChar(500)
+  createdAt  DateTime         @default(now())
+  resolvedAt DateTime?
+
+  @@index([placeId])
+  @@map("suggestion")
+}

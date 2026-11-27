@@ -34,7 +34,7 @@ export default function MobileSidebar() {
     subscribeToOpenRoutesPanel,
     setSelectedRoute,
   } = useSidebar();
-  const { isCreatingPlace } = useMapPicking();
+  const { isCreatingPlace, setPicking } = useMapPicking();
   const [activeSubSidebar, setActiveSubSidebar] = useState<SubSidebarType>(null);
   const [sidebarHeight, setSidebarHeight] = useState<number>(10);
   const [enableTransition, setEnableTransition] = useState(true);
@@ -49,7 +49,17 @@ export default function MobileSidebar() {
   const isDragging = useRef<boolean>(false);
 
   const toggleSubSidebar = (type: SubSidebarType) => {
+    // Pasar a otra pestaña suelta la ruta especial que estaba dibujada. Cerrar el panel o volver a Rutas
+    // no la toca: así se puede cerrar el panel para ver la ruta completa en el mapa.
+    if (type !== "rutas" && activeSubSidebar !== type) setSelectedRoute(null);
     setActiveSubSidebar((prev) => (prev === type ? null : type));
+  };
+
+  // Empieza a sugerir un lugar sin tener que saber que hay que hacer doble toque en el mapa.
+  const handleSuggestPlace = () => {
+    setActiveSubSidebar(null);
+    setIsOpen(false);
+    setPicking(true, "point");
   };
 
   const handleCampusClick = (campusName: string) => {
@@ -305,7 +315,7 @@ export default function MobileSidebar() {
                         tabIndex={isOpen ? 0 : -1}
                       >
                         <span className="w-10 h-10 rounded-lg flex items-center justify-center bg-background group-hover:bg-secondary transition">
-                          <Icons.Directions className="group-hover:fill-secondary-foreground transition" />
+                          <Icons.Directions className="fill-black group-hover:fill-secondary-foreground transition" />
                         </span>
                         <p className="text-sm tablet:text-md mt-1">Cómo llegar</p>
                       </button>
@@ -324,6 +334,17 @@ export default function MobileSidebar() {
                           </span>
                         </span>
                         <p className="text-sm tablet:text-md mt-1">Rutas</p>
+                      </button>
+                      <button
+                        onClick={handleSuggestPlace}
+                        className="w-full flex flex-col items-center justify-center p-2 rounded-sm transition group hover:bg-accent/15 cursor-pointer outline-none focus:outline-none focus-visible:outline-none bg-transparent"
+                        aria-label="Sugerir un lugar nuevo"
+                        tabIndex={isOpen ? 0 : -1}
+                      >
+                        <span className="w-10 h-10 rounded-lg flex items-center justify-center bg-background group-hover:bg-secondary transition">
+                          <Icons.Add className="group-hover:fill-secondary-foreground transition" />
+                        </span>
+                        <p className="text-sm tablet:text-md mt-1">Sugerir</p>
                       </button>
                       <button
                         onClick={() => toggleSubSidebar("guías")}

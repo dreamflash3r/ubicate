@@ -6,7 +6,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Swal from "sweetalert2";
 
 import { apiClient } from "@/lib/api/ubicateApiClient";
+import { formatSuggestionCode } from "@/lib/suggestions/code";
 import { PointFeature } from "@/lib/types";
+import { friendlyApiError } from "@/lib/validation/placeForm";
 
 interface PlaceFormData {
   name: string;
@@ -57,7 +59,7 @@ export function usePlaceForm(method: "POST" | "PUT", defaultData?: PlaceFormData
     mutationFn: (body: CreatePlace) => {
       return method === "POST" ? createPlace(body) : updatePlace(body);
     },
-    onSuccess: async (result: { message?: string }) => {
+    onSuccess: async (result: { message?: string; code?: string | null }) => {
       try {
         const res = await fetch("/api/ubicate", {
           headers: { "X-Ubicate-Fresh": "true" },
@@ -72,15 +74,35 @@ export function usePlaceForm(method: "POST" | "PUT", defaultData?: PlaceFormData
       // Crear/editar NO es una actualización directa: genera una PROPUESTA que un administrador debe
       // aprobar (tanto en modo normal como en debug). Preferimos el mensaje del servidor, que ya explica
       // el flujo de aprobación según el caso (lugar nuevo / pendiente / propuesta de edición).
+      const fallback =
+        method === "POST"
+          ? "La ubicación fue propuesta. Un administrador debe aprobarla antes de que aparezca en el mapa."
+          : "La edición fue propuesta. Un administrador debe aprobarla antes de que se aplique.";
+      const message = result?.message ?? fallback;
+      const code = result?.code ? formatSuggestionCode(result.code) : null;
+
       await Swal.fire({
         icon: "success",
         title: "¡Propuesta enviada!",
-        text:
-          result?.message ??
-          (method === "POST"
-            ? "La ubicación fue propuesta. Un administrador debe aprobarla antes de que aparezca en el mapa."
-            : "La edición fue propuesta. Un administrador debe aprobarla antes de que se aplique."),
+        // `message` viene del servidor (texto fijo), `code` solo contiene letras y números.
+        html: code
+          ? `<p>${message}</p>
+             <p style="margin-top:14px">Guarda este código para revisar el estado de tu sugerencia (Guía → Revisar mi sugerencia):</p>
+             <p style="margin-top:8px;font-size:28px;font-weight:700;letter-spacing:3px;font-family:monospace">${code}</p>
+             <p style="margin-top:8px;font-size:13px;opacity:.7">Normalmente se revisa en un plazo de hasta 1 semana.</p>`
+          : `<p>${message}</p>`,
         confirmButtonText: "Entendido",
+        showDenyButton: Boolean(code),
+        denyButtonText: "Copiar código",
+        preDeny: async () => {
+          try {
+            await navigator.clipboard.writeText(code ?? "");
+            Swal.getDenyButton()!.textContent = "¡Copiado!";
+          } catch {
+            // portapapeles bloqueado: el código sigue visible en pantalla
+          }
+          return false; // mantiene el diálogo abierto
+        },
       });
 
       onClose?.();
@@ -89,7 +111,7 @@ export function usePlaceForm(method: "POST" | "PUT", defaultData?: PlaceFormData
       Swal.fire({
         icon: "error",
         title: "Error",
-        text: error.data?.message || error.message || "Ha ocurrido un error",
+        text: friendlyApiError(error.data?.message || error.message),
       });
     },
   });

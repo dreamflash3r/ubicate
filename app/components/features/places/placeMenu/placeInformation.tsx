@@ -310,7 +310,8 @@ export default function PlaceInformation({
 
   if (!isEventCreatedPlace) {
     if (isCustomMark) {
-      availableOptions.push({ action: onCreate, icon: Icons.Edit, label: "Agregar" });
+      // Ícono distinto del lápiz de "Editar": con el mismo, dos acciones distintas se veían iguales.
+      availableOptions.push({ action: onCreate, icon: Icons.Add, label: "Agregar" });
     } else {
       availableOptions.push({ action: onEdit, icon: Icons.Edit, label: "Editar" });
     }
@@ -408,7 +409,11 @@ export default function PlaceInformation({
         <section className="space-y-3 max-w-[70%]">
           <div>
             <h3 className="text-xl font-bold leading-tight text-foreground">{displayTitle}</h3>
-            <p className="text-xs font-medium text-muted-foreground">Descúbre más sobre este lugar.</p>
+            <p className="text-xs font-medium text-muted-foreground">
+              {isCustomMark && place.geometry.type === "Point"
+                ? `Coordenadas: ${place.geometry.coordinates[1].toFixed(5)}, ${place.geometry.coordinates[0].toFixed(5)}`
+                : "Descúbre más sobre este lugar."}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <SidebarLabel icon={Icons.Map} variant="primary" ariaLabel={campusAriaLabel}>

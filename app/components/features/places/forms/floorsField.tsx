@@ -1,10 +1,13 @@
+import { nextFreeFloor } from "@/lib/validation/placeForm";
+
 interface FloorsFieldProps {
   floors: (number | "")[];
   onChange: (floors: (number | "")[]) => void;
   disabled: boolean;
+  error?: string;
 }
 
-export function FloorsField({ floors, onChange, disabled }: FloorsFieldProps) {
+export function FloorsField({ floors, onChange, disabled, error }: FloorsFieldProps) {
   const handleFloorChange = (index: number, value: number | "") => {
     const newFloors = [...floors];
     newFloors[index] = value;
@@ -12,7 +15,8 @@ export function FloorsField({ floors, onChange, disabled }: FloorsFieldProps) {
   };
 
   const addFloor = () => {
-    onChange([...floors, 1]);
+    // El primer piso que aún no está en la lista: antes agregaba siempre "1", y dos pisos iguales rompían el envío.
+    onChange([...floors, nextFreeFloor(floors)]);
   };
 
   const removeFloor = (index: number) => {
@@ -80,6 +84,11 @@ export function FloorsField({ floors, onChange, disabled }: FloorsFieldProps) {
       >
         + Agregar otro piso
       </button>
+      {error ? (
+        <p className="text-xs font-medium text-destructive text-center" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

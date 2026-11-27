@@ -12,6 +12,7 @@ import { apiClient } from "@/lib/api/ubicateApiClient";
 import { emitFlyToEvent } from "@/lib/events/customEvents";
 import { normalizeIdentifier } from "@/lib/places/utils";
 import { EventLocation, Feature, siglas } from "@/lib/types";
+import { validateEventForm } from "@/lib/validation/eventForm";
 
 import * as Icons from "../../../ui/icons/icons";
 
@@ -51,6 +52,7 @@ export default function EventPlaceForm({
   const { isPicking, setPicking, setForEvent } = useMapPicking();
   const [parentSearch, setParentSearch] = useState("");
   const [addMode, setAddMode] = useState<"none" | "existing" | "new">("none");
+  const [formError, setFormError] = useState<string | null>(null);
 
   const { data, setData, eventMutation, isLoading } = useEventPlaceForm(method, defaultData, () => {
     onSuccess?.();
@@ -216,6 +218,16 @@ export default function EventPlaceForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    const problem = validateEventForm({
+      name: data.name,
+      startDate: data.startDate,
+      endDate: data.endDate,
+      showFrom: data.showFrom,
+      locations: locations.map((l) => ({ type: l.type, name: l.name, pins: l.pins })),
+    });
+    setFormError(problem);
+    if (problem) return;
 
     const body = {
       data: {
@@ -498,6 +510,12 @@ export default function EventPlaceForm({
           hint="¡Cuéntanos más sobre este evento!"
           showPreview={false}
         />
+
+        {formError ? (
+          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+            {formError}
+          </p>
+        ) : null}
 
         <SubmitButton fallback="Procesando..." variant="primary">
           {submitButtonText}

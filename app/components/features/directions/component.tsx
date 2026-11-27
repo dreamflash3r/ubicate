@@ -11,7 +11,9 @@ export default function DirectionsComponent() {
     <>
       <RouteLayer route={route} />
       <NearbyOnRouteMarkers places={visibleNearby} />
-      {endpoints ? <RouteEndpointMarkers origin={endpoints.origin} destination={endpoints.destination} /> : null}
+      {endpoints ? (
+        <RouteEndpointMarkers origin={endpoints.origin} destination={endpoints.destination} stops={endpoints.stops} />
+      ) : null}
     </>
   ) : null;
 }

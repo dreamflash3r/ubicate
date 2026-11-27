@@ -14,6 +14,7 @@ import {
   rejectPlace,
   updatePlace,
 } from "@/lib/db/places";
+import { createSuggestion, resolveSuggestion } from "@/lib/db/suggestions";
 import { generateRandomIdWithTimestamp, normalizeIdentifier } from "@/lib/places/utils";
 import type { Feature } from "@/lib/types";
 import { deleteSchema, patchSchema, placeSchema, putSchema } from "@/lib/validation/schemas";
@@ -148,8 +149,14 @@ export async function POST(request: NextRequest) {
     }
 
     await createPlace(nuevo_punto);
+    const code = await createSuggestion({
+      placeId: nuevo_punto.properties.identifier,
+      placeName: nuevo_punto.properties.name,
+      kind: "new",
+    });
     return NextResponse.json({
       message: "¡El lugar fue creado! Ahora debe esperar a que sea aprobado (máximo 1 semana).",
+      code,
     });
   } catch (error) {
     console.error("Error in POST:", error);
@@ -229,8 +236,14 @@ export async function PUT(request: NextRequest) {
         },
       };
       await createPlace(proposalFeature as Feature);
+      const code = await createSuggestion({
+        placeId: proposalId,
+        placeName: updated_point.properties.name,
+        kind: "edit",
+      });
       return NextResponse.json({
         message: "¡Se ha creado una propuesta de edición para el lugar aprobado! Debe esperar a que sea aprobada.",
+        code,
       });
     }
 
@@ -275,10 +288,12 @@ export async function PATCH(request: NextRequest) {
 
     if (action === "approve") {
       await approvePlace(pendingPlace.properties.identifier);
+      await resolveSuggestion(pendingPlace.properties.identifier, "APPROVED", result.data.note);
       const message = "¡El lugar fue aprobado!";
       return NextResponse.json({ message });
     } else if (action === "reject") {
       await rejectPlace(pendingPlace.properties.identifier);
+      await resolveSuggestion(pendingPlace.properties.identifier, "REJECTED", result.data.note);
       return NextResponse.json({ message: "¡El lugar fue rechazado!" });
     }
   } catch (error) {
@@ -328,6 +343,11 @@ export async function DELETE(request: NextRequest) {
       const place = newPlaces.find((f: Feature) => normalizeIdentifier(f.properties.identifier) === normalizedId);
       if (place) {
         await deletePlace(place.properties.identifier);
+        await resolveSuggestion(
+          place.properties.identifier,
+          "REJECTED",
+          "La propuesta fue retirada por un administrador.",
+        );
         found = true;
         deletedFrom = "lugares pendientes de aprobación";
       }

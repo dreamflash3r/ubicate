@@ -15,6 +15,8 @@ import path from "node:path";
 import type { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 
+import { seedRoutes } from "./seedRoutes";
+
 type GeoGeometryType = "Point" | "Polygon" | "MultiPolygon";
 
 type GeoJsonGeometry = {
@@ -422,6 +424,8 @@ async function main() {
     }
   }
 
+  const routeCount = await seedRoutes(prisma);
+
   const [placeCount, approvedCount, pendingCount, eventOnlyCount, eventCount, linkCount] = await Promise.all([
     prisma.place.count(),
     prisma.place.count({ where: { needApproval: false, isEventOnly: false } }),
@@ -433,7 +437,7 @@ async function main() {
 
   console.log(
     `Seed completado. place=${placeCount} (aprobados ${approvedCount}, pendientes ${pendingCount}, de evento ${eventOnlyCount}) · ` +
-      `event=${eventCount} · event_place=${linkCount}`,
+      `event=${eventCount} · event_place=${linkCount} · route=${routeCount}`,
   );
 }
 

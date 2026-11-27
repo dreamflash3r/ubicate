@@ -43,6 +43,13 @@ const emergencyPills: Array<CategoryFilter> = [
   { title: "DEA", icon: <Icons.DEA />, filter: CATEGORIES.DEA },
 ];
 
+/** Nombre legible de cada filtro (el mismo que muestra la lista), para rotular el filtro activo en el mapa. */
+export const FILTER_TITLES: ReadonlyMap<string, string> = new Map<string, string>([
+  ...regularPills.map((p): [string, string] => [p.filter, p.title]),
+  ...emergencyPills.map((p): [string, string] => [p.filter, p.title]),
+  [CATEGORIES.EVENTS, "Eventos"],
+]);
+
 function PillFilter() {
   const pillsContainer = useRef<HTMLDivElement | null>(null);
 

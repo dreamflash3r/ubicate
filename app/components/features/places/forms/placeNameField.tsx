@@ -4,6 +4,7 @@ interface PlaceNameFieldProps {
   disabled: boolean;
   label?: string;
   placeholder?: string;
+  error?: string;
 }
 
 export function PlaceNameField({
@@ -12,6 +13,7 @@ export function PlaceNameField({
   disabled,
   label = "Nombre de la Ubicación",
   placeholder = "Ej: K203, Biblioteca, Sala Álvaro Campos...",
+  error,
 }: PlaceNameFieldProps) {
   return (
     <div className="space-y-4">
@@ -31,6 +33,11 @@ export function PlaceNameField({
         max={20}
         disabled={disabled}
       />
+      {error ? (
+        <p className="text-xs font-medium text-destructive text-center" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

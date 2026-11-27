@@ -54,6 +54,8 @@ export const patchSchema = z.object({
     error: (issue) =>
       issue.input === undefined ? "La acción es obligatoria" : "La acción debe ser 'approve' o 'reject'",
   }),
+  // Motivo opcional (se muestra al estudiante cuando consulta el estado de su sugerencia).
+  note: z.string().max(500).optional(),
 });
 
 // Schemas para rutas

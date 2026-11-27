@@ -35,6 +35,7 @@ import { pinsContext } from "../context/pinsCtx";
 import { useSidebar } from "../context/sidebarCtx";
 import { useFloorZone } from "../hooks/useFloorZone";
 
+import ActiveFilterChip from "./ActiveFilterChip";
 import FloorSelector from "./FloorSelector";
 import { HandlePlaceSelectionOptions, useMapEvents } from "./hooks/useMapEvents";
 import { useMapStyle } from "./hooks/useMapStyle";
@@ -503,6 +504,7 @@ export default function MapComponent({
       {/* Desktop: tag "Novedades" a la izquierda del tag de campus. En mobile va en TopMobileSidebar. */}
       {!isPicking ? (
         <div className="hidden lg:flex absolute top-4 right-4 z-10 items-center gap-2 pointer-events-auto">
+          <ActiveFilterChip />
           <Changelog />
           {campusDisplayName ? (
             <div className="flex items-center gap-2 px-3 py-1.5 bg-primary rounded-lg shadow-sm">

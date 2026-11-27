@@ -128,7 +128,7 @@ export function useCustomPins(options: UseCustomPinsOptions = {}) {
         type: "Feature",
         properties: {
           identifier: generatePinId(pinIndex),
-          name: `${lng.toFixed(4)}, ${lat.toFixed(4)}`,
+          name: "Punto seleccionado",
           information: "",
           categories: [CATEGORIES.CUSTOM_MARK],
           campus: getCampusNameFromPoint(lng, lat) ?? "SJ",

@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import * as Icons from "@/app/components/ui/icons/icons";
 
+import SuggestionStatusLookup from "./SuggestionStatusLookup";
+
 interface UsageGuideProps {
   onClose: () => void;
 }
@@ -64,6 +66,7 @@ export default function UsageGuide({ onClose }: UsageGuideProps) {
       {/* Content - Accordions (match other tabs: no nested scroll) */}
       <section className="flex-1 px-4 pt-4 pb-8">
         <div className="space-y-3">
+          <SuggestionStatusLookup />
           <AccordionItem
             title="¿Cómo buscar un lugar?"
             isOpen={openAccordion === "buscar"}
@@ -71,10 +74,13 @@ export default function UsageGuide({ onClose }: UsageGuideProps) {
           >
             <div className="space-y-2">
               <p>
-                Utiliza la barra de búsqueda en la parte superior para encontrar salas, baños, bibliotecas y otros
-                puntos de interés.
+                Abre <strong>&quot;Buscar&quot;</strong> en el menú lateral (en el celular, la barra de búsqueda está
+                arriba) y escribe el nombre o el código del lugar, o elige una categoría.
               </p>
-              <p>El mapa se actualizará automáticamente mostrando todos los lugares que coincidan con tu búsqueda.</p>
+              <p>
+                El mapa parte mostrando las <strong>salas de clases</strong>. Arriba a la izquierda del mapa ves qué
+                categoría se está mostrando y puedes quitarla con la <strong>×</strong>.
+              </p>
             </div>
           </AccordionItem>
 
@@ -85,13 +91,18 @@ export default function UsageGuide({ onClose }: UsageGuideProps) {
           >
             <div className="space-y-2">
               <p>
-                Para agregar un nuevo lugar, <strong>presiona dos veces</strong> en el punto del mapa donde deseas
-                incorporarlo.
+                1. Presiona <strong>&quot;Sugerir lugar&quot;</strong> en el menú lateral (también funciona hacer doble
+                clic en un espacio vacío del mapa).
               </p>
               <p>
-                Aparecerá un marcador y las coordenadas del lugar y un botón para <strong>&quot;Agregar&quot;</strong>.
+                2. Se abre el <strong>Modo Edición</strong>: haz clic en el mapa donde está el lugar para colocar el
+                marcador y presiona <strong>&quot;Confirmar&quot;</strong>.
               </p>
-              <p>Al presionar el botón se abrirá un formulario donde podrás ingresar:</p>
+              <p>
+                3. Se abre un panel con las coordenadas del marcador. Presiona el botón{" "}
+                <strong>&quot;Agregar&quot;</strong> (el del signo +) de ese panel.
+              </p>
+              <p>4. Se abre un formulario donde podrás ingresar:</p>
               <ul className="list-disc list-inside space-y-1 pl-2">
                 <li>Nombre de la ubicación</li>
                 <li>Categoría (sala, baño, cafetería, etc.)</li>
@@ -99,8 +110,8 @@ export default function UsageGuide({ onClose }: UsageGuideProps) {
                 <li>Descripción (opcional)</li>
               </ul>
               <p>
-                Una vez completada la información presiona <strong>&quot;Crear Ubicación&quot;</strong>. El lugar será
-                revisado por nuestro equipo antes de ser agregado a Ubicate.
+                5. Presiona <strong>&quot;Crear Ubicación&quot;</strong>. El lugar será revisado por nuestro equipo
+                antes de ser agregado a Ubicate (puede tardar hasta 1 semana).
               </p>
             </div>
           </AccordionItem>
@@ -111,7 +122,11 @@ export default function UsageGuide({ onClose }: UsageGuideProps) {
             onToggle={() => toggleAccordion("modificar")}
           >
             <div className="space-y-2">
-              <p>Selecciona un lugar en el mapa presionando sobre él.</p>
+              <p>
+                Selecciona un lugar en el mapa presionando sobre él. Si no ves lugares, elige una categoría en{" "}
+                <strong>&quot;Buscar&quot;</strong>. <strong>No hagas doble clic sobre un lugar</strong>: eso empieza a
+                crear uno nuevo.
+              </p>
               <p>Se abrirá un panel con la información del lugar.</p>
               <p>
                 Presiona en <strong>&quot;Editar&quot;</strong> para modificar los detalles del lugar como nombre,

@@ -13,8 +13,10 @@ interface DirectionSuccessNotificationProps {
   placeName?: string;
   /** Si viene, el texto dice "desde X" en vez de asumir que la persona está en el punto de partida. */
   originName?: string;
-  /** Aviso extra bajo el tiempo (p. ej. que la ruta pasa por una escalera). */
-  notice?: string;
+  /** Avisos extra bajo el tiempo (p. ej. que un tramo pasa por una escalera). */
+  notices?: string[];
+  /** Nombres de las paradas intermedias, en orden. */
+  stopNames?: string[];
   /** Se llama al cerrar la notificación, p. ej. para borrar la ruta del mapa. */
   onClose?: () => void;
   children?: React.ReactNode;
@@ -24,7 +26,8 @@ export default function DirectionSuccessNotification({
   distance,
   placeName,
   originName,
-  notice,
+  notices,
+  stopNames,
   onClose,
   children,
 }: DirectionSuccessNotificationProps) {
@@ -74,15 +77,21 @@ export default function DirectionSuccessNotification({
                 </>
               )}
             </p>
-            {notice ? (
+            {stopNames && stopNames.length > 0 ? (
+              <p className="rounded-md bg-background/15 px-2 py-1.5 text-sm font-medium" role="note">
+                Paradas: {stopNames.map((name, i) => `${i + 1}. ${name}`).join(" · ")}
+              </p>
+            ) : null}
+            {notices?.map((notice) => (
               <p
+                key={notice}
                 className="flex items-center gap-2 rounded-md bg-background/15 px-2 py-1.5 text-sm font-medium"
                 role="note"
               >
                 <StairsIcon className="h-5 w-5 shrink-0" />
                 <span>{notice}</span>
               </p>
-            ) : null}
+            ))}
             {nearby.length > 0 ? (
               <div
                 className="space-y-1.5 rounded-md bg-background/15 px-2 py-1.5 text-sm"

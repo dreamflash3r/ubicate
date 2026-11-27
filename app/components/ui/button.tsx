@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 // Simple utility to combine class names
 const cn = (...classes: (string | undefined)[]) => {
@@ -22,6 +22,8 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   text?: string;
   isActive?: boolean;
   asChild?: boolean;
+  /** Rótulo que aparece a la derecha del botón al pasar el mouse o enfocarlo (para íconos sin texto). */
+  tooltip?: string;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -36,6 +38,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       isActive = false,
       disabled,
       children,
+      tooltip,
+      onMouseEnter,
+      onMouseLeave,
+      onFocus,
+      onBlur,
+      onClick,
       ...props
     },
     ref,
@@ -150,15 +158,59 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       );
     };
 
+    // El rótulo es `fixed` y se ubica con el rectángulo del botón: el sidebar colapsado tiene
+    // `overflow-x-hidden` y un rótulo absoluto a su derecha quedaría recortado.
+    const [tipPos, setTipPos] = useState<{ left: number; top: number } | null>(null);
+    const showTip = (el: HTMLElement) => {
+      if (!tooltip) return;
+      const r = el.getBoundingClientRect();
+      // Se ancla al borde del panel que contiene el botón (el sidebar es más ancho que el botón):
+      // así el rótulo queda fuera del sidebar y no lo tapa.
+      const panelRight = el.closest("section")?.getBoundingClientRect().right ?? r.right;
+      setTipPos({ left: Math.max(panelRight, r.right) + 8, top: r.top + r.height / 2 });
+    };
+    const hideTip = () => setTipPos(null);
+
     return (
-      <button
-        className={cn(baseClasses, variants[variant], sizes[size], className)}
-        ref={ref}
-        disabled={disabled}
-        {...props}
-      >
-        {content()}
-      </button>
+      <>
+        <button
+          className={cn(baseClasses, variants[variant], sizes[size], className)}
+          ref={ref}
+          disabled={disabled}
+          onMouseEnter={(e) => {
+            showTip(e.currentTarget);
+            onMouseEnter?.(e);
+          }}
+          onMouseLeave={(e) => {
+            hideTip();
+            onMouseLeave?.(e);
+          }}
+          onFocus={(e) => {
+            showTip(e.currentTarget);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            hideTip();
+            onBlur?.(e);
+          }}
+          onClick={(e) => {
+            hideTip();
+            onClick?.(e);
+          }}
+          {...props}
+        >
+          {content()}
+        </button>
+        {tooltip && tipPos ? (
+          <span
+            role="tooltip"
+            style={{ left: tipPos.left, top: tipPos.top }}
+            className="pointer-events-none fixed z-[100] -translate-y-1/2 whitespace-nowrap rounded-md border border-black/10 bg-white px-2.5 py-1.5 text-xs font-semibold text-black shadow-lg"
+          >
+            {tooltip}
+          </span>
+        ) : null}
+      </>
     );
   },
 );

@@ -214,7 +214,7 @@ export const CategoryToDisplayName: Map<CATEGORIES, string> = new Map([
   [CATEGORIES.FACULTY, "Facultades, Escuelas, Institutos y otros edificios"],
   [CATEGORIES.BUILDING, "Edificio"],
   [CATEGORIES.OTHER, "Otro"],
-  [CATEGORIES.CUSTOM_MARK, "Marcador"],
+  [CATEGORIES.CUSTOM_MARK, "Punto en el mapa"],
   [CATEGORIES.YARD, "Patio"],
   [CATEGORIES.CRISOL, "Sala Crisol"],
   [CATEGORIES.CULTURE, "Cultura"],

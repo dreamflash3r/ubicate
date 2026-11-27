@@ -118,6 +118,13 @@ function PlaceField({ label, placeholder, fuse, value, onChange, autoFocus }: Pl
  * Panel "Cómo llegar" del sidebar: origen y destino con autocompletado y un botón que calcula la ruta por
  * los pasillos del campus, sin pasar antes por la ficha de un lugar.
  */
+const MAX_STOPS = 4;
+
+interface StopSlot {
+  key: number;
+  place: Feature | null;
+}
+
 export default function RouteSearchPanel({ onClose }: { onClose: () => void }) {
   const graph = useCampusGraph(CAMPUS);
   const startRoute = useStartCampusRoute(graph);
@@ -125,7 +132,9 @@ export default function RouteSearchPanel({ onClose }: { onClose: () => void }) {
 
   const [origin, setOrigin] = useState<Feature | null>(null);
   const [destination, setDestination] = useState<Feature | null>(null);
-  // Cambiar esta llave remonta los campos (necesario al intercambiar origen y destino).
+  const [stops, setStops] = useState<StopSlot[]>([]);
+  const [nextKey, setNextKey] = useState(1);
+  // Cambiar esta llave remonta los campos (necesario al invertir el recorrido).
   const [fieldsKey, setFieldsKey] = useState(0);
 
   const options = useMemo(
@@ -144,19 +153,40 @@ export default function RouteSearchPanel({ onClose }: { onClose: () => void }) {
     [options],
   );
 
-  const same = origin && destination && origin.properties.identifier === destination.properties.identifier;
-  const ready = Boolean(origin && destination && !same && graph);
+  const chosenStops = stops.map((s) => s.place).filter((p): p is Feature => p !== null);
+  const allPoints = [origin, ...stops.map((s) => s.place), destination];
+  const ids = allPoints.filter((p): p is Feature => p !== null).map((p) => p.properties.identifier);
+  // Dos puntos seguidos iguales no forman un tramo; el mismo lugar más lejos en la lista sí es válido (ida y vuelta).
+  const consecutiveSame = allPoints.some(
+    (p, i) => p && allPoints[i + 1] && p.properties.identifier === allPoints[i + 1]!.properties.identifier,
+  );
+  const hasEmptyStop = stops.some((s) => s.place === null);
+  const ready = Boolean(origin && destination && !consecutiveSame && !hasEmptyStop && graph && ids.length >= 2);
 
   const go = () => {
-    if (!origin || !destination || same) return;
-    if (startRoute(origin, destination)) onClose();
+    if (!origin || !destination || !ready) return;
+    if (startRoute(origin, destination, chosenStops)) onClose();
   };
 
-  const swap = () => {
-    setOrigin(destination);
-    setDestination(origin);
+  const addStop = () => {
+    if (stops.length >= MAX_STOPS) return;
+    setStops((prev) => [...prev, { key: nextKey, place: null }]);
+    setNextKey((k) => k + 1);
+  };
+
+  const removeStop = (key: number) => {
+    setStops((prev) => prev.filter((s) => s.key !== key));
     setFieldsKey((k) => k + 1);
   };
+
+  const reverse = () => {
+    setOrigin(destination);
+    setDestination(origin);
+    setStops((prev) => [...prev].reverse());
+    setFieldsKey((k) => k + 1);
+  };
+
+  const canReverse = Boolean(origin || destination || chosenStops.length > 0);
 
   return (
     <div className="flex h-full flex-col">
@@ -175,51 +205,92 @@ export default function RouteSearchPanel({ onClose }: { onClose: () => void }) {
       </div>
 
       <section className="w-full flex-1 space-y-3 overflow-auto px-4 pb-8 pt-4">
-        <div className="flex items-start gap-2">
-          {/* Marcas que repiten el código visual de los marcadores del mapa: círculo azul / pin rojo. */}
-          <div className="flex flex-col items-center pt-3" aria-hidden>
-            <span className="h-3 w-3 rounded-full border-2 border-white bg-blue-700 shadow ring-1 ring-blue-700" />
-            <span className="my-1 h-8 w-px border-l-2 border-dotted border-muted-foreground/50" />
-            <span className="h-3.5 w-3.5 rounded-full rounded-br-none bg-red-600 ring-1 ring-red-600" />
+        <div key={fieldsKey} className="space-y-2">
+          {/* Cada fila lleva la misma marca que el marcador del mapa: círculo azul, cuadrado ámbar numerado, pin rojo. */}
+          <div className="flex items-center gap-2">
+            <span
+              className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-white bg-blue-700 shadow ring-1 ring-blue-700"
+              aria-hidden
+            />
+            <div className="min-w-0 flex-1">
+              <PlaceField
+                label="Origen"
+                placeholder="Desde: sala, baño, casino…"
+                fuse={fuse}
+                value={origin}
+                onChange={setOrigin}
+                autoFocus
+              />
+            </div>
           </div>
 
-          <div key={fieldsKey} className="min-w-0 flex-1 space-y-2">
-            <PlaceField
-              label="Origen"
-              placeholder="Desde: sala, baño, casino…"
-              fuse={fuse}
-              value={origin}
-              onChange={setOrigin}
-              autoFocus
-            />
-            <PlaceField
-              label="Destino"
-              placeholder="Hasta: código o nombre (ej. BC21)"
-              fuse={fuse}
-              value={destination}
-              onChange={setDestination}
-            />
-          </div>
+          {stops.map((slot, i) => (
+            <div key={slot.key} className="flex items-center gap-2">
+              <span
+                className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm bg-amber-600 text-[9px] font-bold leading-none text-white"
+                aria-hidden
+              >
+                {i + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <PlaceField
+                  label={`Parada ${i + 1}`}
+                  placeholder={`Parada ${i + 1}: sala, baño, casino…`}
+                  fuse={fuse}
+                  value={slot.place}
+                  onChange={(place) => setStops((prev) => prev.map((s) => (s.key === slot.key ? { ...s, place } : s)))}
+                  autoFocus={slot.place === null}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => removeStop(slot.key)}
+                aria-label={`Quitar parada ${i + 1}`}
+                title="Quitar parada"
+                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                <Icons.Close className="h-3.5 w-3.5 fill-current" />
+              </button>
+            </div>
+          ))}
 
+          <div className="flex items-center gap-2">
+            <span
+              className="h-3.5 w-3.5 shrink-0 rounded-full rounded-br-none bg-red-600 ring-1 ring-red-600"
+              aria-hidden
+            />
+            <div className="min-w-0 flex-1">
+              <PlaceField
+                label="Destino"
+                placeholder="Hasta: código o nombre (ej. BC21)"
+                fuse={fuse}
+                value={destination}
+                onChange={setDestination}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={swap}
-            disabled={!origin && !destination}
-            aria-label="Intercambiar origen y destino"
-            title="Intercambiar origen y destino"
-            className="mt-6 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border text-foreground hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-40"
+            onClick={addStop}
+            disabled={stops.length >= MAX_STOPS}
+            className="cursor-pointer rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path
-                d="M8 4v16M8 4 4 8M8 4l4 4M16 20V4M16 20l-4-4M16 20l4-4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            + Agregar parada{stops.length > 0 ? ` (${stops.length}/${MAX_STOPS})` : ""}
+          </button>
+          <button
+            type="button"
+            onClick={reverse}
+            disabled={!canReverse}
+            className="cursor-pointer rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            ⇅ Invertir recorrido
           </button>
         </div>
 
-        {same ? <p className="text-xs text-destructive">El origen y el destino son el mismo lugar.</p> : null}
+        {consecutiveSame ? <p className="text-xs text-destructive">Dos puntos seguidos son el mismo lugar.</p> : null}
         {graph === null ? <p className="text-xs text-muted-foreground">Cargando los pasillos del campus…</p> : null}
 
         <button

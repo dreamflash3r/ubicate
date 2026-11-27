@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 
 import { apiClient } from "@/lib/api/ubicateApiClient";
 import { EventLocation, PointFeature } from "@/lib/types";
+import { friendlyApiError } from "@/lib/validation/placeForm";
 
 export interface EventFormData {
   name: string;
@@ -85,7 +86,7 @@ export function useEventPlaceForm(
       Swal.fire({
         icon: "error",
         title: "Error",
-        text: error.data?.message || error.message || "Ha ocurrido un error",
+        text: friendlyApiError(error.data?.message || error.message),
       });
     },
   });

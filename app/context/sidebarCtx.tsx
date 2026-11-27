@@ -53,6 +53,9 @@ const FIRST_RESULT_GRACE_MS = 2000;
 // Desfase aleatorio del refetch de reconexión: todos los clientes del campus vuelven a la vez.
 const RECONNECT_JITTER_MS = 30_000;
 
+const ACTIVE_FILTERS_KEY = "ubicateActiveFilters.v2";
+const DEFAULT_ACTIVE_FILTERS: string[] = [CATEGORIES.CLASSROOM];
+
 export type FirstRequestResult = "ok" | LoadErrorKind;
 
 interface SidebarContextType {
@@ -316,22 +319,34 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   // dependencia sin arrastrar todo `o`, que se recrea en cada render y haría correr los efectos siempre.
   const { setPlaces } = o;
 
+  // Filtro con el que parte el mapa cuando la persona no ha elegido nada: sin esto el mapa se abre vacío
+  // y no hay pista de que existen lugares que ver. Solo salas de clases, para no saturar de entrada.
+  // La clave lleva versión: quien visitó antes de este cambio tiene guardado "[]" (nunca eligió), y con la
+  // clave vieja se quedaría con el mapa vacío para siempre.
   useEffect(() => {
-    const savedFilters = localStorage.getItem("ubicateActiveFilters");
-    if (savedFilters) {
-      try {
-        const parsed = JSON.parse(savedFilters);
-        // localStorage solo existe en el cliente: leerlo durante el render rompería la hidratación.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setActiveFilters(parsed);
-      } catch (e) {
-        console.error("Error loading filters from localStorage:", e);
+    let initial: string[] = DEFAULT_ACTIVE_FILTERS;
+    try {
+      const saved = localStorage.getItem(ACTIVE_FILTERS_KEY);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) initial = parsed.filter((f): f is string => typeof f === "string");
       }
+    } catch (e) {
+      console.error("Error loading filters from localStorage:", e);
     }
+    // localStorage solo existe en el cliente: leerlo durante el render rompería la hidratación.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setActiveFilters(initial);
   }, []);
 
+  // No se guarda en el primer render: ahí el estado aún es el [] inicial y pisaría lo que se acaba de leer.
+  const skipFirstFiltersSave = useRef(true);
   useEffect(() => {
-    localStorage.setItem("ubicateActiveFilters", JSON.stringify(activeFilters));
+    if (skipFirstFiltersSave.current) {
+      skipFirstFiltersSave.current = false;
+      return;
+    }
+    localStorage.setItem(ACTIVE_FILTERS_KEY, JSON.stringify(activeFilters));
   }, [activeFilters]);
 
   useEffect(() => {

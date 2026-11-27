@@ -3,6 +3,7 @@ import { useSearchParams } from "next/navigation";
 import { use, useEffect, useState } from "react";
 
 import { NotificationContext } from "@/app/context/notificationCtx";
+import ActiveFilterChip from "@/app/map/ActiveFilterChip";
 import { siglas } from "@/lib/types";
 
 import Changelog from "../../changelog/Changelog";
@@ -46,6 +47,7 @@ export default function TopMobileSidebar() {
               <span className="text-xs font-medium text-primary-foreground">Campus {campusName}</span>
             </div>
           ) : null}
+          <ActiveFilterChip />
           <Changelog />
         </div>
         {component ? component : null}

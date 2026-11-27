@@ -6,9 +6,10 @@ interface CategoriesFieldProps {
   categories: string[];
   onChange: (categories: string[]) => void;
   disabled: boolean;
+  error?: string;
 }
 
-export function CategoriesField({ categories, onChange, disabled }: CategoriesFieldProps) {
+export function CategoriesField({ categories, onChange, disabled, error }: CategoriesFieldProps) {
   const handleCategoryChange = (index: number, value: string) => {
     const newCategories = [...categories];
     newCategories[index] = value;
@@ -73,6 +74,11 @@ export function CategoriesField({ categories, onChange, disabled }: CategoriesFi
       >
         + Agregar otra categoría
       </button>
+      {error ? (
+        <p className="text-xs font-medium text-destructive text-center" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -41,7 +41,7 @@ export default function LoadingScreenView({ isDone = false }: { isDone?: boolean
           aria-hidden="true"
           className="h-11 w-11 animate-spin rounded-full border-[3px] border-white/25 border-t-white"
         />
-        <p className="mt-4 text-center text-lg font-medium text-white drop-shadow-md">Cargando Ubícate UC</p>
+        <p className="mt-4 text-center text-lg font-medium text-white drop-shadow-md">Cargando Ubícate UC 2</p>
       </div>
     </LoadingScreenShell>
   );

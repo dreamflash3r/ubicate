@@ -38,8 +38,9 @@ export default function DesktopSidebar() {
     subscribeToClose,
     subscribeToOpenRoutesPanel,
     setSelectedRoute,
+    routes,
   } = useSidebar();
-  const { isCreatingPlace } = useMapPicking();
+  const { isCreatingPlace, setPicking } = useMapPicking();
   const { rotateTheme } = useTheme();
   const [activeSubSidebar, setActiveSubSidebar] = useState<SubSidebarType>(null);
   // El contenido sobrevive al cierre lo que dura la animación, para que el panel no se vacíe de golpe.
@@ -62,11 +63,22 @@ export default function DesktopSidebar() {
   };
 
   const toggleSubSidebar = (type: SubSidebarType) => {
+    // Pasar a otra pestaña suelta la ruta especial que estaba dibujada. Cerrar el panel o volver a Rutas
+    // no la toca: así se puede cerrar el panel para ver la ruta completa en el mapa.
+    if (type !== "rutas" && activeSubSidebar !== type) setSelectedRoute(null);
     setActiveSubSidebar((prev) => (prev === type ? null : type));
   };
 
   const handleCollapsedClick = (type: SubSidebarType) => {
     toggleSubSidebar(type);
+  };
+
+  // Empieza a sugerir un lugar sin tener que saber que hay que hacer doble clic en el mapa: cierra el
+  // panel y entra al modo edición, donde un clic coloca el marcador y "Confirmar" abre el formulario.
+  const handleSuggestPlace = () => {
+    setActiveSubSidebar(null);
+    setIsOpen(false);
+    setPicking(true, "point");
   };
 
   const handleCampusClick = (campusName: string) => {
@@ -149,6 +161,7 @@ export default function DesktopSidebar() {
                 onClick={() => (isOpen ? toggleSubSidebar("buscar") : handleCollapsedClick("buscar"))}
                 icon={<Icons.Search />}
                 text={isOpen ? "Buscar" : undefined}
+                tooltip={isOpen ? undefined : "Buscar"}
                 isActive={activeSubSidebar === "buscar"}
               />
               {/* Campus button */}
@@ -158,6 +171,7 @@ export default function DesktopSidebar() {
                 onClick={() => (isOpen ? toggleSubSidebar("campus") : handleCollapsedClick("campus"))}
                 icon={<Icons.Map />}
                 text={isOpen ? "Campus" : undefined}
+                tooltip={isOpen ? undefined : "Campus"}
                 isActive={activeSubSidebar === "campus"}
               />
               {/* Directions button */}
@@ -167,6 +181,7 @@ export default function DesktopSidebar() {
                 onClick={() => (isOpen ? toggleSubSidebar("direcciones") : handleCollapsedClick("direcciones"))}
                 icon={<Icons.Directions />}
                 text={isOpen ? "Cómo llegar" : undefined}
+                tooltip={isOpen ? undefined : "Cómo llegar"}
                 isActive={activeSubSidebar === "direcciones"}
               />
               {/* Routes button */}
@@ -175,9 +190,21 @@ export default function DesktopSidebar() {
                 size="sidebar"
                 onClick={() => (isOpen ? toggleSubSidebar("rutas") : handleCollapsedClick("rutas"))}
                 icon={<MaterialSymbol name="route" className="text-[22px] text-background" />}
-                badge="Nuevo"
+                // "Nuevo" solo si hay rutas que ver: anunciar algo que está vacío contradice a Novedades.
+                badge={routes.length > 0 ? "Nuevo" : undefined}
                 text={isOpen ? "Rutas" : undefined}
+                tooltip={isOpen ? undefined : "Rutas"}
                 isActive={activeSubSidebar === "rutas"}
+              />
+              {/* Suggest place button */}
+              <Button
+                variant="ghost"
+                size="sidebar"
+                onClick={handleSuggestPlace}
+                icon={<Icons.Add />}
+                text={isOpen ? "Sugerir lugar" : undefined}
+                tooltip={isOpen ? undefined : "Sugerir lugar"}
+                aria-label="Sugerir un lugar nuevo"
               />
               {/* Usage Guide button */}
               <Button
@@ -186,6 +213,7 @@ export default function DesktopSidebar() {
                 onClick={() => (isOpen ? toggleSubSidebar("guías") : handleCollapsedClick("guías"))}
                 icon={<Icons.Info className="w-6 h-6" />}
                 text={isOpen ? "Guía" : undefined}
+                tooltip={isOpen ? undefined : "Guía"}
                 isActive={activeSubSidebar === "guías"}
               />
             </div>

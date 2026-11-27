@@ -1,11 +1,13 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { Fragment, useState, useMemo, useRef, useEffect } from "react";
 
 import Fuse from "fuse.js";
 
 import { useSidebar } from "@/app/context/sidebarCtx";
+import { useCurrentCampus } from "@/app/hooks/useCurrentCampus";
 import { emitPlaceSelectedEvent } from "@/lib/events/customEvents";
 import { getCategoryColor } from "@/lib/map/categoryToColors";
-import { CATEGORIES, Feature, siglas } from "@/lib/types";
+import { prioritizeCampus, describeResults } from "@/lib/search/describePlace";
+import { CATEGORIES, Feature } from "@/lib/types";
 
 import * as Icons from "../../ui/icons/icons";
 import MarkerIcon from "../../ui/icons/markerIcon";
@@ -24,6 +26,7 @@ export function SearchDropdown({ numberOfShowResults = 8 }: SearchDropdownProps)
   const listRef = useRef<HTMLUListElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { setPlaces, allFeatures, setSelectedRoute } = useSidebar();
+  const currentCampus = useCurrentCampus();
 
   const fuse = useMemo(() => {
     if (allFeatures.length === 0) return null;
@@ -33,12 +36,23 @@ export function SearchDropdown({ numberOfShowResults = 8 }: SearchDropdownProps)
     });
   }, [allFeatures]);
 
-  const matchingFeatures = useMemo((): Feature[] => {
-    if (!query.trim() || !fuse) return [];
+  const { matchingFeatures, firstOtherIndex } = useMemo(() => {
+    if (!query.trim() || !fuse) return { matchingFeatures: [] as Feature[], firstOtherIndex: -1 };
 
-    const results = fuse.search(query);
-    return results.slice(0, 100).map((result) => result.item);
-  }, [query, fuse]);
+    const results = fuse
+      .search(query)
+      .slice(0, 100)
+      .map((result) => result.item);
+    // Primero los del campus que se está viendo; los de otros campus quedan debajo de un separador.
+    const { sorted, firstOtherIndex } = prioritizeCampus(results, currentCampus);
+    return { matchingFeatures: sorted, firstOtherIndex };
+  }, [query, fuse, currentCampus]);
+
+  const featuresById = useMemo(() => new Map(allFeatures.map((f) => [f.properties.identifier, f])), [allFeatures]);
+  const descriptions = useMemo(() => describeResults(matchingFeatures, featuresById), [matchingFeatures, featuresById]);
+
+  // Con texto escrito y sin coincidencias: avisarlo en vez de dejar la lista en blanco.
+  const hasNoResults = query.trim().length > 0 && matchingFeatures.length === 0 && fuse !== null;
 
   // Calcular la altura dinámica basada en numberOfShowResults
   const dropdownHeight = useMemo(() => {
@@ -85,14 +99,12 @@ export function SearchDropdown({ numberOfShowResults = 8 }: SearchDropdownProps)
 
   // Auto-scroll para mantener el elemento seleccionado visible
   useEffect(() => {
-    if (selectedIndex >= 0 && listRef.current) {
-      const selectedElement = listRef.current.children[selectedIndex] as HTMLElement;
-      if (selectedElement) {
-        selectedElement.scrollIntoView({
-          block: "nearest",
-          behavior: "smooth",
-        });
-      }
+    if (selectedIndex >= 0) {
+      // Por id y no por posición en la lista: el separador de campus es un <li> más.
+      document.getElementById(`search-result-${selectedIndex}`)?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
     }
   }, [selectedIndex]);
 
@@ -218,6 +230,25 @@ export function SearchDropdown({ numberOfShowResults = 8 }: SearchDropdownProps)
         </div>
       </div>
 
+      {hasNoResults ? (
+        <div
+          role="status"
+          className="absolute left-0 right-0 top-full mt-1.5 z-[1000] w-full rounded-lg border border-border bg-input p-4 text-sm text-foreground shadow-xl"
+        >
+          <p className="font-semibold">No encontramos «{query.trim()}»</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Revisa la ortografía o prueba con otro nombre, o elige una categoría en el menú Buscar.
+          </p>
+          <button
+            type="button"
+            onClick={handleClearInput}
+            className="mt-2 cursor-pointer text-xs font-medium text-primary underline"
+          >
+            Borrar búsqueda
+          </button>
+        </div>
+      ) : null}
+
       {/* Sugerencias */}
       {isOpen && matchingFeatures.length > 0 ? (
         <div className="absolute left-0 right-0 top-full mt-1.5 z-[1000] w-full">
@@ -237,20 +268,28 @@ export function SearchDropdown({ numberOfShowResults = 8 }: SearchDropdownProps)
                 const primaryCategory = feature.properties.categories[0];
                 const color = getCategoryColor(primaryCategory as CATEGORIES);
                 const placeName = feature.properties.name;
-                const campusName = siglas.get(feature.properties.campus);
+                const description = descriptions[index];
 
                 // Determinar si necesita texto más pequeño
                 const needsSmallText = placeName.length > 30;
                 const needsVerySmallText = placeName.length > 50;
 
                 return (
-                  <li
-                    key={index}
-                    id={`search-result-${index}`}
-                    role="option"
-                    aria-selected={index === selectedIndex}
-                    aria-label={`${placeName}, ${campusName}`}
-                    className={`
+                  <Fragment key={index}>
+                    {index === firstOtherIndex ? (
+                      <li
+                        role="presentation"
+                        className="border-y border-border bg-muted/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      >
+                        En otros campus
+                      </li>
+                    ) : null}
+                    <li
+                      id={`search-result-${index}`}
+                      role="option"
+                      aria-selected={index === selectedIndex}
+                      aria-label={`${placeName}, ${description}`}
+                      className={`
                       relative
                       ${
                         index === selectedIndex
@@ -258,54 +297,55 @@ export function SearchDropdown({ numberOfShowResults = 8 }: SearchDropdownProps)
                           : ""
                       }
                     `}
-                  >
-                    <a
-                      className="cursor-pointer block py-3 px-3 no-underline"
-                      onClick={() => handleSelect(feature)}
-                      onMouseEnter={() => setSelectedIndex(index)}
-                      tabIndex={-1}
                     >
-                      <div className="flex items-center justify-center gap-3">
-                        {/* Contenedor del ícono con tamaño adaptativo */}
-                        <div
-                          className={`${getIconContainerSize(
-                            placeName,
-                          )} flex items-center justify-center rounded text-xs flex-shrink-0 ${color}`}
-                        >
-                          <MarkerIcon
-                            classname={`${getIconSize(placeName)} fill-background`}
-                            label={feature.properties.categories[0] as CATEGORIES}
-                          />
-                        </div>
+                      <a
+                        className="cursor-pointer block py-3 px-3 no-underline"
+                        onClick={() => handleSelect(feature)}
+                        onMouseEnter={() => setSelectedIndex(index)}
+                        tabIndex={-1}
+                      >
+                        <div className="flex items-center justify-center gap-3">
+                          {/* Contenedor del ícono con tamaño adaptativo */}
+                          <div
+                            className={`${getIconContainerSize(
+                              placeName,
+                            )} flex items-center justify-center rounded text-xs flex-shrink-0 ${color}`}
+                          >
+                            <MarkerIcon
+                              classname={`${getIconSize(placeName)} fill-background`}
+                              label={feature.properties.categories[0] as CATEGORIES}
+                            />
+                          </div>
 
-                        {/* Contenedor de texto */}
-                        <div className="flex-1 min-w-0">
-                          <div
-                            className={`font-bold text-left leading-tight ${
-                              needsVerySmallText
-                                ? "text-xs break-words"
-                                : needsSmallText
+                          {/* Contenedor de texto */}
+                          <div className="flex-1 min-w-0">
+                            <div
+                              className={`font-bold text-left leading-tight ${
+                                needsVerySmallText
                                   ? "text-xs break-words"
-                                  : "text-sm"
-                            }`}
-                          >
-                            {placeName}
-                          </div>
-                          <div
-                            className={`text-left leading-tight mt-0.4 ${
-                              needsVerySmallText
-                                ? "text-xs break-words opacity-75"
-                                : needsSmallText
+                                  : needsSmallText
+                                    ? "text-xs break-words"
+                                    : "text-sm"
+                              }`}
+                            >
+                              {placeName}
+                            </div>
+                            <div
+                              className={`text-left leading-tight mt-0.4 ${
+                                needsVerySmallText
                                   ? "text-xs break-words opacity-75"
-                                  : "text-sm opacity-75"
-                            }`}
-                          >
-                            {campusName}
+                                  : needsSmallText
+                                    ? "text-xs break-words opacity-75"
+                                    : "text-sm opacity-75"
+                              }`}
+                            >
+                              {description}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </a>
-                  </li>
+                      </a>
+                    </li>
+                  </Fragment>
                 );
               })}
             </ul>

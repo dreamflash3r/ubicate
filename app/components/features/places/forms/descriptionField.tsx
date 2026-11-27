@@ -33,50 +33,45 @@ export function DescriptionField({
         ) : null}
       </p>
 
+      <textarea
+        id="information"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full field-sizing-content text-sm resize-none min-h-20 p-2 rounded-lg border border-border bg-input text-foreground focus:ring-primary focus:outline-hidden focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        placeholder="Puedes usar Markdown aquí..."
+        rows={4}
+        maxLength={2500}
+        disabled={disabled}
+      />
+
+      {/* "Descripción" es solo el rótulo del campo (ya no es una pestaña). La vista previa es un botón que
+          se enciende y apaga, y muestra el resultado debajo del texto sin esconderlo. */}
       {showPreview ? (
-        <div className="flex justify-end mb-2 space-x-2">
+        <>
           <button
             type="button"
-            className={`px-3 py-1 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
-              !isPreviewMode
-                ? "bg-primary text-primary-foreground"
-                : "bg-transparent border border-border text-foreground"
-            }`}
-            onClick={() => setIsPreviewMode(false)}
+            aria-pressed={isPreviewMode}
+            onClick={() => setIsPreviewMode((prev) => !prev)}
             disabled={disabled}
-          >
-            Editar
-          </button>
-          <button
-            type="button"
             className={`px-3 py-1 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
               isPreviewMode
                 ? "bg-primary text-primary-foreground"
-                : "bg-transparent border border-border text-foreground"
+                : "bg-transparent border border-border text-foreground hover:bg-accent/10"
             }`}
-            onClick={() => setIsPreviewMode(true)}
-            disabled={disabled}
           >
-            Vista Previa
+            {isPreviewMode ? "Ocultar vista previa" : "Vista previa"}
           </button>
-        </div>
+          {isPreviewMode ? (
+            <div className="bg-secondary rounded-md p-4 min-h-20" aria-live="polite">
+              {value.trim() ? (
+                <MarkDownComponent>{value}</MarkDownComponent>
+              ) : (
+                <p className="text-xs italic text-muted-foreground">Aún no escribes nada.</p>
+              )}
+            </div>
+          ) : null}
+        </>
       ) : null}
-
-      {showPreview && isPreviewMode ? (
-        <div className="bg-secondary rounded-md p-4 min-[h-20]">
-          <MarkDownComponent>{value}</MarkDownComponent>
-        </div>
-      ) : (
-        <textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full field-sizing-content text-sm resize-none min-h-20 p-2 rounded-lg border border-border bg-input text-foreground focus:ring-primary focus:outline-hidden focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed"
-          placeholder="Puedes usar Markdown aquí..."
-          rows={4}
-          maxLength={2500}
-          disabled={disabled}
-        />
-      )}
     </div>
   );
 }

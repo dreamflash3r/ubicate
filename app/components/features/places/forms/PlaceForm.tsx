@@ -1,11 +1,12 @@
 "use client";
 
-import { use, useEffect } from "react";
+import { use, useEffect, useState } from "react";
 
 import { useMapPicking } from "@/app/context/mapPickingCtx";
 import { pinsContext } from "@/app/context/pinsCtx";
 import { usePlaceForm } from "@/app/hooks/usePlaceForm";
 import { PointFeature } from "@/lib/types";
+import { cleanPlaceForm, type PlaceFormErrors } from "@/lib/validation/placeForm";
 
 import * as Icons from "../../../ui/icons/icons";
 
@@ -57,11 +58,20 @@ export default function PlaceForm({
     return () => setPlaceFormOpen(false);
   }, [setPlaceFormOpen]);
 
+  const [errors, setErrors] = useState<PlaceFormErrors>({});
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Un lugar de un solo punto necesita piso (lo exige el servidor); un polígono no.
+    const cleaned = cleanPlaceForm(data, { requireFloor: pins.length === 1 });
+    setErrors(cleaned.errors);
+    if (!cleaned.ok) return;
+    // El formulario muestra lo que realmente se envía (sin pisos ni categorías repetidos o vacíos).
+    setData(cleaned.data);
+
     const body: CreatePlace = {
-      data,
+      data: cleaned.data,
       points: pins,
       identifier: defaultData?.identifier ?? "AGUAPIRAÑAJAMASNUNCAEXISTIR-123456",
     };
@@ -97,18 +107,21 @@ export default function PlaceForm({
           value={data.name}
           onChange={(value) => setData((prev) => ({ ...prev, name: value }))}
           disabled={isLoading}
+          error={errors.name}
         />
 
         <CategoriesField
           categories={data.categories}
           onChange={(value) => setData((prev) => ({ ...prev, categories: value }))}
           disabled={isLoading}
+          error={errors.categories}
         />
 
         <FloorsField
           floors={data.floors}
           onChange={(value) => setData((prev) => ({ ...prev, floors: value }))}
           disabled={isLoading}
+          error={errors.floors}
         />
 
         <DescriptionField
@@ -117,7 +130,9 @@ export default function PlaceForm({
           disabled={isLoading}
         />
 
-        <SubmitButton fallback="Procesando...">{submitButtonText}</SubmitButton>
+        <SubmitButton fallback="Procesando..." variant="primary">
+          {submitButtonText}
+        </SubmitButton>
       </form>
     </>
   );
